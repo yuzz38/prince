@@ -235,4 +235,44 @@
   });
   masterDialog.querySelector('.profile-dialog__close').addEventListener('click', function () { masterDialog.close(); });
   masterDialog.addEventListener('click', function (event) { if (event.target === masterDialog) masterDialog.close(); });
+  /* Карусели фотографий */
+  d.querySelectorAll('[data-carousel]').forEach(function (carousel) {
+    var slides = Array.from(carousel.querySelectorAll('[data-slide]'));
+    var counter = carousel.querySelector("[data-slide-count]");
+    var delay = Number(carousel.dataset.delay);
+    var motion = w.matchMedia('(prefers-reduced-motion: reduce)');
+    var index = 0;
+    var timer;
+
+    function change(offset) {
+      slides[index].hidden = true;
+      index = (index + offset + slides.length) % slides.length;
+      slides[index].hidden = false;
+      if (counter) {
+        counter.textContent = (index + 1) + " / " + slides.length;
+        counter.setAttribute("aria-label", "Кадр " + (index + 1) + " из " + slides.length);
+      }
+    }
+
+    function syncAutoplay() {
+      w.clearInterval(timer);
+      if (delay && !motion.matches && !d.hidden && !carousel.matches(':hover, :focus-within')) {
+        timer = w.setInterval(function () { change(1); }, delay);
+      }
+    }
+
+    carousel.querySelectorAll('[data-change]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        change(Number(button.dataset.change));
+        syncAutoplay();
+      });
+    });
+    ['pointerenter', 'pointerleave', 'focusin', 'focusout'].forEach(function (event) {
+      carousel.addEventListener(event, function () { w.setTimeout(syncAutoplay, 0); });
+    });
+    d.addEventListener('visibilitychange', syncAutoplay);
+    motion.addEventListener('change', syncAutoplay);
+    carousel.classList.add('carousel-ready');
+    syncAutoplay();
+  });
 })();
